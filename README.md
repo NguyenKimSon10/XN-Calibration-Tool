@@ -1,2 +1,2 @@
-# XN-Calibration-Tool
+# Index
 Calibration Tool dùng cho máy XN 
