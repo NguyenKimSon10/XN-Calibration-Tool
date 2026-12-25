@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XN Calibration Worksheet — Sheet Cal</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --border-light: #e5e9f0;
+      --text: #1f2328;
+      --muted: #57606a;
+      --primary: #0b57d0;
+      --primary-hover: #0842a0;
+      --pass-bg: #dcfce7;
+      --pass-text: #166534;
+      --fail-bg: #fee2e2;
+      --fail-text: #991b1b;
+      --warn-bg: #fef9c3;
+      --warn-text: #854d0e;
+      --header-bg: #1e293b;
+      --header-text: #ffffff;
+      --calc-bg: #f8fafc;
+      --target-bg: #eff6ff;
+      --disabled-bg: #f1f5f9;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      font-size: 13px;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .title-group p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #f3f4f6; }
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.success {
+      background: #15803d;
+      border-color: #15803d;
+      color: #fff;
+    }
+    button.success:hover { background: #166534; }
+    button.danger {
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    button.danger:hover { background: #fef2f2; }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 14px;
+    }
+    .meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .meta-item label {
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .meta-item input {
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 5px 8px;
+      font-size: 12.5px;
+      width: 140px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12px;
+      text-align: center;
+    }
+    .badge-pass { background: var(--pass-bg); color: var(--pass-text); }
+    .badge-fail { background: var(--fail-bg); color: var(--fail-text); }
+    .badge-empty { background: #e2e8f0; color: #475569; }
+
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: auto;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 1180px;
+      table-layout: fixed;
+    }
+
+    th, td {
+      border: 1px solid var(--border-light);
+      padding: 4px 5px;
+      text-align: center;
+      vertical-align: middle;
+      height: 30px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      background: var(--header-bg);
+      color: var(--header-text);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 4px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      word-wrap: break-word;
+    }
+
+    th.sticky-col, td.sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      width: 115px;
+      min-width: 115px;
+      background: #f1f5f9;
+      font-weight: 700;
+      text-align: left;
+      padding-left: 10px;
+      border-right: 2px solid var(--border);
+    }
+    thead th.sticky-col {
+      background: #0f172a;
+      color: #fff;
+      z-index: 4;
+    }
+
+    .col-letter {
+      font-size: 10px;
+      color: #94a3b8;
+      display: block;
+      margin-bottom: 2px;
+      font-weight: 500;
+    }
+
+    td input.cell-input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 12.5px;
+      font-family: inherit;
+      color: var(--text);
+      padding: 2px;
+      outline: none;
+      border-radius: 3px;
+    }
+    td input.cell-input:focus {
+      background: #dbeafe;
+      box-shadow: inset 0 0 0 1.5px var(--primary);
+    }
+
+    td.ignored-cell {
+      background: var(--warn-bg);
+    }
+    td.disabled-cell {
+      background: var(--disabled-bg);
+      color: #94a3b8;
+      font-size: 11px;
+    }
+    td.calc-cell {
+      background: var(--calc-bg);
+      font-weight: 600;
+      font-size: 12px;
+    }
+    td.target-cell {
+      background: var(--target-bg);
+    }
+    td.target-cell input.cell-input {
+      font-weight: 700;
+      color: #0b57d0;
+    }
+
+    td.pass-cell {
+      background: var(--pass-bg) !important;
+      color: var(--pass-text) !important;
+      font-weight: 700;
+    }
+    td.fail-cell {
+      background: var(--fail-bg) !important;
+      color: var(--fail-text) !important;
+      font-weight: 700;
+    }
+
+    tr.divider-row td {
+      border-top: 2px solid #94a3b8;
+    }
+
+    .hint {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      line-height: 1.5;
+    }
+    .hint b { color: var(--text); }
+    .legend-box {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      vertical-align: middle;
+      margin: 0 3px 0 8px;
+      border: 1px solid #cbd5e1;
+    }
+    #saveStatus {
+      font-size: 11.5px;
+      color: #15803d;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="title-group">
+        <h1>XN Calibration Worksheet — Sheet Cal</h1>
+        <p>Tự động tính LL, Average, UL, % Difference, Max-Min và đánh giá Pass / Fail theo đúng logic file gốc <span id="saveStatus"></span></p>
+      </div>
+      <div class="actions">
+        <button id="btnSample" title="Điền lại bộ số liệu mẫu từ file Excel gốc">Tải dữ liệu mẫu</button>
+        <button id="btnClear" class="danger" title="Xóa toàn bộ số liệu ở vùng B5:L14 và M5:N9">Xóa dữ liệu nhập</button>
+        <button id="btnExport" class="success">Xuất báo cáo Excel (.xlsx)</button>
+      </div>
+    </div>
+
+    <div class="meta-bar">
+      <div class="meta-item">
+        <label for="metaLot">Lot (B1):</label>
+        <input type="text" id="metaLot" placeholder="VD: 8225 2101" />
+      </div>
+      <div class="meta-item">
+        <label for="metaExp">Exp (D1):</label>
+        <input type="date" id="metaExp" />
+      </div>
+      <div class="meta-item">
+        <label for="metaValid">Valid (F1):</label>
+        <input type="date" id="metaValid" />
+      </div>
+      <div class="meta-item">
+        <label>Trạng thái Lot (H1):</label>
+        <span id="lotStatus" class="badge badge-pass">OK</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table id="calTable">
+        <thead id="calHead"></thead>
+        <tbody id="calBody"></tbody>
+      </table>
+    </div>
+
+    <div class="hint">
+      <b>Lưu ý logic tính toán (giữ nguyên file gốc):</b>
+      <span class="legend-box" style="background: var(--warn-bg);"></span> Ô <b>B5, C5</b> vẫn nhập được nhưng không đưa vào Average / Max-Min (cột B, C tính từ dòng 6 đến 14).
+      Cột <b>D–L</b> tính từ dòng 5 đến 14. Cột <b>M–N</b> nhập từ <b>M5:N9</b>, Average tính M5:M9 / N5:N9, và <b>Max-Min</b> chia 1000.
+      <b>% Difference</b> = <code>(Average - Target) / Average × 100</code>.
+      Có thể <b>copy một vùng từ Excel và dán trực tiếp (Ctrl+V)</b> vào bất kỳ ô nhập liệu nào. Dữ liệu tự động lưu trên trình duyệt.
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "xn_cal_sheet_v1";
+
+    const COLS = [
+      { key: "B", label: "[WBC-N(10^3/uL)]", avgStart: 6, avgEnd: 14, div1000: false, limit: 2.87, maxRange: 0.53 },
+      { key: "C", label: "[WBC-D(10^3/uL)]", avgStart: 6, avgEnd: 14, div1000: false, limit: 2.27, maxRange: 0.55 },
+      { key: "D", label: "RBC(10^6/uL)",     avgStart: 5, avgEnd: 14, div1000: false, limit: 1.25, maxRange: 0.12 },
+      { key: "E", label: "HGB(g/dL)",        avgStart: 5, avgEnd: 14, div1000: false, limit: 0.78, maxRange: 0.20 },
+      { key: "F", label: "HCT(%)",           avgStart: 5, avgEnd: 14, div1000: false, limit: 2.64, maxRange: 1.00 },
+      { key: "G", label: "[PLT-I(10^3/uL)]", avgStart: 5, avgEnd: 14, div1000: false, limit: 4.16, maxRange: 26 },
+      { key: "H", label: "RET%(%)",          avgStart: 5, avgEnd: 14, div1000: false, limit: 8.38, maxRange: 0.32 },
+      { key: "I", label: "[PLT-O(10^3/uL)]", avgStart: 5, avgEnd: 14, div1000: false, limit: 5.16, maxRange: 27 },
+      { key: "J", label: "[RBC-O(10^6/uL)]", avgStart: 5, avgEnd: 14, div1000: false, limit: 3.02, maxRange: 0.23 },
+      { key: "K", label: "[PLT-F(10^3/uL)]", avgStart: 5, avgEnd: 14, div1000: false, limit: 1.80, maxRange: 15 },
+      { key: "L", label: "[WBC-P(10^3/uL)]", avgStart: 5, avgEnd: 14, div1000: false, limit: 3.02, maxRange: 0.61 },
+      { key: "M", label: "WBC-BF(/uL)",      avgStart: 5, avgEnd: 9,  div1000: true,  limit: 2.27, maxRange: 0.55 },
+      { key: "N", label: "RBC-BF(10^3/uL)",  avgStart: 5, avgEnd: 9,  div1000: true,  limit: 1.25, maxRange: 0.12 }
+    ];
+
+    const SAMPLE_DATA = {
+      meta: { lot: "8225 2101", exp: "2018-09-16", valid: "2018-09-02" },
+      runs: {
+        5:  { B: 7.10, C: 7.43, D: 4.31, E: 12.2, F: 35.6, G: 230, H: 2.60, I: 4.38, J: 4.38, K: "", L: "", M: "", N: "" },
+        6:  { B: 7.08, C: 7.21, D: 4.32, E: 12.2, F: 35.7, G: 234, H: 2.56, I: "",   J: 4.45, K: "", L: "", M: "", N: "" },
+        7:  { B: 7.09, C: 7.45, D: 4.32, E: 12.2, F: 36.2, G: 230, H: 2.65, I: "",   J: 4.42, K: "", L: "", M: "", N: "" },
+        8:  { B: 7.09, C: 7.51, D: 4.33, E: 12.2, F: 35.8, G: 234, H: 2.46, I: "",   J: 4.47, K: "", L: "", M: "", N: "" },
+        9:  { B: 6.88, C: 7.20, D: 4.25, E: 12.2, F: 35.2, G: 232, H: 2.56, I: "",   J: 4.43, K: "", L: "", M: "", N: "" },
+        10: { B: 7.09, C: 7.27, D: 4.34, E: 12.2, F: 35.9, G: 225, H: 2.64, I: "",   J: 4.47, K: "", L: "" },
+        11: { B: 7.07, C: 7.35, D: 4.32, E: 12.2, F: 35.8, G: 234, H: 2.51, I: "",   J: 4.46, K: "", L: "" },
+        12: { B: 7.15, C: 7.27, D: 4.27, E: 12.2, F: 35.4, G: 237, H: 2.46, I: "",   J: 4.46, K: "", L: "" },
+        13: { B: 6.92, C: 7.41, D: 4.35, E: 12.3, F: 36.0, G: 232, H: 2.56, I: "",   J: 4.48, K: "", L: "" },
+        14: { B: 6.85, C: 7.53, D: 4.34, E: 12.3, F: 36.0, G: 245, H: 2.47, I: "",   J: 4.44, K: "", L: "" }
+      },
+      targets: {
+        B: 7.091, C: 7.255, D: 4.351, E: 12.2, F: 35.94, G: 224,
+        H: 2.429, I: 248.6, J: 4.354, K: "", L: 6.922, M: 6.938, N: 4.286
+      },
+      limits: Object.fromEntries(COLS.map(c => [c.key, c.limit])),
+      maxRanges: Object.fromEntries(COLS.map(c => [c.key, c.maxRange]))
+    };
+
+    let state = loadState();
+
+    function cloneSample() {
+      return JSON.parse(JSON.stringify(SAMPLE_DATA));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.runs && parsed.targets) return parsed;
+        }
+      } catch (e) {}
+      return cloneSample();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const el = document.getElementById("saveStatus");
+        const now = new Date();
+        el.textContent = `• Đã lưu tự động (${now.toTimeString().slice(0, 8)})`;
+      } catch (e) {}
+    }
+
+    function parseNum(v) {
+      if (v === "" || v === null || v === undefined) return NaN;
+      const s = String(v).trim().replace(",", ".");
+      if (s === "") return NaN;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function fmt(n, digits = 3) {
+      if (!Number.isFinite(n)) return "—";
+      return Number(n.toFixed(digits)).toString();
+    }
+
+    function isEditableCell(row, colKey) {
+      if (row >= 5 && row <= 9) return true;
+      if (row >= 10 && row <= 14) return colKey !== "M" && colKey !== "N";
+      return false;
+    }
+
+    function buildTable() {
+      const thead = document.getElementById("calHead");
+      const tbody = document.getElementById("calBody");
+
+      let headHtml = `<tr><th class="sticky-col">Dòng / Chỉ số</th>`;
+      COLS.forEach(c => {
+        headHtml += `<th><span class="col-letter">${c.key}</span>${c.label}</th>`;
+      });
+      headHtml += `</tr>`;
+      thead.innerHTML = headHtml;
+
+      let bodyHtml = "";
+      for (let r = 5; r <= 14; r++) {
+        const runNo = r - 3;
+        bodyHtml += `<tr><td class="sticky-col">Run ${runNo} <span style="color:#64748b;font-weight:400;">(D${r})</span></td>`;
+        COLS.forEach(c => {
+          if (isEditableCell(r, c.key)) {
+            const ignored = (r === 5 && (c.key === "B" || c.key === "C")) ? "ignored-cell" : "";
+            const val = (state.runs[r] && state.runs[r][c.key] !== undefined) ? state.runs[r][c.key] : "";
+            bodyHtml += `<td class="${ignored}">
+              <input class="cell-input" data-type="run" data-row="${r}" data-col="${c.key}" value="${val}" inputmode="decimal" />
+            </td>`;
+          } else {
+            bodyHtml += `<td class="disabled-cell">—</td>`;
+          }
+        });
+        bodyHtml += `</tr>`;
+      }
+
+      bodyHtml += `<tr class="divider-row"><td class="sticky-col">LL (D15)</td>`;
+      COLS.forEach(c => bodyHtml += `<td class="calc-cell" id="cell-ll-${c.key}">—</td>`);
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr><td class="sticky-col">Average (D16)</td>`;
+      COLS.forEach(c => bodyHtml += `<td class="calc-cell" id="cell-avg-${c.key}">—</td>`);
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr><td class="sticky-col">UL (D17)</td>`;
+      COLS.forEach(c => bodyHtml += `<td class="calc-cell" id="cell-ul-${c.key}">—</td>`);
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr><td class="sticky-col" style="color:#0b57d0;">Target (D18)</td>`;
+      COLS.forEach(c => {
+        const val = state.targets[c.key] !== undefined ? state.targets[c.key] : "";
+        bodyHtml += `<td class="target-cell">
+          <input class="cell-input" data-type="target" data-col="${c.key}" value="${val}" inputmode="decimal" />
+        </td>`;
+      });
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr><td class="sticky-col">% Difference (D19)</td>`;
+      COLS.forEach(c => bodyHtml += `<td class="calc-cell" id="cell-diff-${c.key}">—</td>`);
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr><td class="sticky-col">Limit % (D20)</td>`;
+      COLS.forEach(c => {
+        const val = state.limits[c.key] !== undefined ? state.limits[c.key] : c.limit;
+        bodyHtml += `<td><input class="cell-input" data-type="limit" data-col="${c.key}" value="${val}" inputmode="decimal" /></td>`;
+      });
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr><td class="sticky-col">Judgement (D21)</td>`;
+      COLS.forEach(c => bodyHtml += `<td class="calc-cell" id="cell-j1-${c.key}">—</td>`);
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr class="divider-row"><td class="sticky-col">Max-Min (D22)</td>`;
+      COLS.forEach(c => bodyHtml += `<td class="calc-cell" id="cell-mm-${c.key}">—</td>`);
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr><td class="sticky-col">Max range (D23)</td>`;
+      COLS.forEach(c => {
+        const val = state.maxRanges[c.key] !== undefined ? state.maxRanges[c.key] : c.maxRange;
+        bodyHtml += `<td><input class="cell-input" data-type="maxRange" data-col="${c.key}" value="${val}" inputmode="decimal" /></td>`;
+      });
+      bodyHtml += `</tr>`;
+
+      bodyHtml += `<tr><td class="sticky-col">Judgement (D24)</td>`;
+      COLS.forEach(c => bodyHtml += `<td class="calc-cell" id="cell-j2-${c.key}">—</td>`);
+      bodyHtml += `</tr>`;
+
+      tbody.innerHTML = bodyHtml;
+
+      document.getElementById("metaLot").value = state.meta.lot || "";
+      document.getElementById("metaExp").value = state.meta.exp || "";
+      document.getElementById("metaValid").value = state.meta.valid || "";
+
+      attachEvents();
+      recalcAll();
+    }
+
+    function attachEvents() {
+      const tbody = document.getElementById("calBody");
+
+      tbody.querySelectorAll("input.cell-input").forEach(inp => {
+        inp.addEventListener("input", (e) => {
+          const t = e.target.dataset.type;
+          const col = e.target.dataset.col;
+          const val = e.target.value;
+          if (t === "run") {
+            const r = Number(e.target.dataset.row);
+            if (!state.runs[r]) state.runs[r] = {};
+            state.runs[r][col] = val;
+          } else if (t === "target") {
+            state.targets[col] = val;
+          } else if (t === "limit") {
+            state.limits[col] = val;
+          } else if (t === "maxRange") {
+            state.maxRanges[col] = val;
+          }
+          recalcAll();
+          saveState();
+        });
+
+        inp.addEventListener("paste", (e) => {
+          if (inp.dataset.type !== "run" && inp.dataset.type !== "target") return;
+          const text = (e.clipboardData || window.clipboardData).getData("text");
+          if (!text || (!text.includes("\t") && !text.includes("\n"))) return;
+          e.preventDefault();
+
+          const rows = text.replace(/\r/g, "").split("\n").filter((r, i, arr) => r !== "" || i < arr.length - 1);
+          const startColIdx = COLS.findIndex(c => c.key === inp.dataset.col);
+
+          if (inp.dataset.type === "run") {
+            const startRow = Number(inp.dataset.row);
+            rows.forEach((line, ri) => {
+              const cells = line.split("\t");
+              const targetRow = startRow + ri;
+              if (targetRow > 14) return;
+              cells.forEach((cellVal, ci) => {
+                const cObj = COLS[startColIdx + ci];
+                if (!cObj || !isEditableCell(targetRow, cObj.key)) return;
+                const clean = cellVal.trim();
+                if (!state.runs[targetRow]) state.runs[targetRow] = {};
+                state.runs[targetRow][cObj.key] = clean;
+                const el = tbody.querySelector(`input[data-type="run"][data-row="${targetRow}"][data-col="${cObj.key}"]`);
+                if (el) el.value = clean;
+              });
+            });
+          } else if (inp.dataset.type === "target") {
+            const cells = rows[0].split("\t");
+            cells.forEach((cellVal, ci) => {
+              const cObj = COLS[startColIdx + ci];
+              if (!cObj) return;
+              const clean = cellVal.trim();
+              state.targets[cObj.key] = clean;
+              const el = tbody.querySelector(`input[data-type="target"][data-col="${cObj.key}"]`);
+              if (el) el.value = clean;
+            });
+          }
+          recalcAll();
+          saveState();
+        });
+      });
+
+      ["metaLot", "metaExp", "metaValid"].forEach(id => {
+        document.getElementById(id).addEventListener("input", () => {
+          state.meta.lot = document.getElementById("metaLot").value;
+          state.meta.exp = document.getElementById("metaExp").value;
+          state.meta.valid = document.getElementById("metaValid").value;
+          updateLotStatus();
+          saveState();
+        });
+      });
+    }
+
+    function updateLotStatus() {
+      const badge = document.getElementById("lotStatus");
+      const valid = state.meta.valid;
+      if (!valid) {
+        badge.textContent = "—";
+        badge.className = "badge badge-empty";
+        return;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      if (valid < today) {
+        badge.textContent = "Expired";
+        badge.className = "badge badge-fail";
+      } else {
+        badge.textContent = "OK";
+        badge.className = "badge badge-pass";
+      }
+    }
+
+    function setJudgementCell(el, status) {
+      el.classList.remove("pass-cell", "fail-cell");
+      if (status === "Pass") {
+        el.textContent = "Pass";
+        el.classList.add("pass-cell");
+      } else if (status === "Fail") {
+        el.textContent = "Fail";
+        el.classList.add("fail-cell");
+      } else {
+        el.textContent = "—";
+      }
+    }
+
+    function recalcAll() {
+      updateLotStatus();
+
+      COLS.forEach(c => {
+        const vals = [];
+        for (let r = c.avgStart; r <= c.avgEnd; r++) {
+          const n = parseNum(state.runs[r]?.[c.key]);
+          if (Number.isFinite(n)) vals.push(n);
+        }
+
+        const avg = vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN;
+        const maxMin = vals.length > 0
+          ? (Math.max(...vals) - Math.min(...vals)) / (c.div1000 ? 1000 : 1)
+          : NaN;
+
+        const target = parseNum(state.targets[c.key]);
+        const limit = parseNum(state.limits[c.key]);
+        const maxRange = parseNum(state.maxRanges[c.key]);
+
+        const ll = (Number.isFinite(target) && Number.isFinite(limit)) ? target - target * limit / 100 : NaN;
+        const ul = (Number.isFinite(target) && Number.isFinite(limit)) ? target + limit * target / 100 : NaN;
+        const diff = (Number.isFinite(avg) && avg !== 0 && Number.isFinite(target))
+          ? ((avg - target) / avg) * 100
+          : NaN;
+
+        document.getElementById(`cell-ll-${c.key}`).textContent = fmt(ll, 3);
+        document.getElementById(`cell-avg-${c.key}`).textContent = fmt(avg, 3);
+        document.getElementById(`cell-ul-${c.key}`).textContent = fmt(ul, 3);
+        document.getElementById(`cell-diff-${c.key}`).textContent = Number.isFinite(diff) ? `${diff.toFixed(2)}%` : "—";
+        document.getElementById(`cell-mm-${c.key}`).textContent = fmt(maxMin, c.div1000 ? 4 : 3);
+
+        const j1El = document.getElementById(`cell-j1-${c.key}`);
+        if (Number.isFinite(diff) && Number.isFinite(limit)) {
+          setJudgementCell(j1El, Math.abs(diff) <= limit ? "Pass" : "Fail");
+        } else {
+          setJudgementCell(j1El, "");
+        }
+
+        const j2El = document.getElementById(`cell-j2-${c.key}`);
+        if (Number.isFinite(maxMin) && Number.isFinite(maxRange)) {
+          setJudgementCell(j2El, maxMin <= maxRange ? "Pass" : "Fail");
+        } else {
+          setJudgementCell(j2El, "");
+        }
+      });
+    }
+
+    function exportExcel() {
+      if (typeof XLSX === "undefined") {
+        alert("Không tải được thư viện xuất Excel (SheetJS). Vui lòng kiểm tra kết nối mạng.");
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const ws = {};
+
+      ws["A1"] = { t: "s", v: "Lot" };
+      ws["B1"] = { t: "s", v: state.meta.lot || "" };
+      ws["C1"] = { t: "s", v: "Exp" };
+      ws["D1"] = { t: "s", v: state.meta.exp || "" };
+      ws["E1"] = { t: "s", v: "Valid" };
+      ws["F1"] = { t: "s", v: state.meta.valid || "" };
+      ws["H1"] = { t: "s", v: document.getElementById("lotStatus").textContent };
+
+      ws["A3"] = { t: "s", v: "Run" };
+      COLS.forEach(c => { ws[`${c.key}3`] = { t: "s", v: c.label }; });
+
+      for (let r = 4; r <= 14; r++) {
+        ws[`A${r}`] = { t: "n", v: r - 3 };
+        if (r >= 5) {
+          COLS.forEach(c => {
+            if (isEditableCell(r, c.key)) {
+              const n = parseNum(state.runs[r]?.[c.key]);
+              if (Number.isFinite(n)) ws[`${c.key}${r}`] = { t: "n", v: n };
+            }
+          });
+        }
+      }
+
+      const labels = {
+        15: "LL", 16: "Average", 17: "UL", 18: "Target",
+        19: "% Difference", 20: "Limit", 21: "Judgement",
+        22: "Max-Min", 23: "Max range", 24: "Judgement"
+      };
+      Object.entries(labels).forEach(([r, txt]) => {
+        ws[`A${r}`] = { t: "s", v: txt };
+      });
+
+      COLS.forEach(c => {
+        const k = c.key;
+        const target = parseNum(state.targets[k]);
+        const limit = parseNum(state.limits[k]);
+        const maxRange = parseNum(state.maxRanges[k]);
+
+        if (Number.isFinite(target)) ws[`${k}18`] = { t: "n", v: target };
+        if (Number.isFinite(limit)) ws[`${k}20`] = { t: "n", v: limit };
+        if (Number.isFinite(maxRange)) ws[`${k}23`] = { t: "n", v: maxRange };
+
+        ws[`${k}15`] = { f: `${k}18-${k}18*${k}20/100` };
+        ws[`${k}16`] = { f: `AVERAGE(${k}${c.avgStart}:${k}${c.avgEnd})` };
+        ws[`${k}17`] = { f: `${k}18+${k}20*${k}18/100` };
+        ws[`${k}19`] = { f: `IFERROR((${k}16-${k}18)/${k}16*100,"")` };
+        ws[`${k}21`] = { f: `IF(${k}19="","",IF(ABS(${k}19)<=${k}20,"Pass","Fail"))` };
+        ws[`${k}22`] = {
+          f: c.div1000
+            ? `(MAX(${k}${c.avgStart}:${k}${c.avgEnd})-MIN(${k}${c.avgStart}:${k}${c.avgEnd}))/1000`
+            : `MAX(${k}${c.avgStart}:${k}${c.avgEnd})-MIN(${k}${c.avgStart}:${k}${c.avgEnd})`
+        };
+        ws[`${k}24`] = { f: `IF(${k}22="","",IF(${k}22<=${k}23,"Pass","Fail"))` };
+      });
+
+      ws["!ref"] = "A1:N24";
+      ws["!cols"] = [{ wch: 15 }, ...COLS.map(() => ({ wch: 18 }))];
+
+      XLSX.utils.book_append_sheet(wb, ws, "Cal");
+      const lotClean = (state.meta.lot || "Report").replace(/[^a-zA-Z0-9_-]+/g, "_");
+      XLSX.writeFile(wb, `XN_Cal_${lotClean}.xlsx`);
+    }
+
+    document.getElementById("btnSample").addEventListener("click", () => {
+      state = cloneSample();
+      buildTable();
+      saveState();
+    });
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      if (!confirm("Bạn có chắc muốn xóa toàn bộ dữ liệu nhập ở B5:L14 và M5:N9?")) return;
+      state.runs = {};
+      buildTable();
+      saveState();
+    });
+
+    document.getElementById("btnExport").addEventListener("click", exportExcel);
+
+    buildTable();
+  </script>
+</body>
+</html>
